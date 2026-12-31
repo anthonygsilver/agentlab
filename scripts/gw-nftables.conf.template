@@ -1,0 +1,50 @@
+#!/usr/sbin/nft -f
+# /etc/nftables.conf on gw - generated from C:\agentlab\scripts\gw-nftables.conf.template by gw-setup-mullvad.sh.
+# Kill switch: agent traffic may leave only via wg0; gw itself may use wan0 only for DHCP and the tunnel.
+# Two details:
+#  - the output rule for ProxyJump uses `tcp dport 22` (gw opens the connection to the
+#    agent), not `sport 22`.
+#  - the lan0->host0 forward rule requires `ct status dnat`, so only
+#    traffic redirected from 10.66.0.1:8080 passes; a direct connection to 10.77.0.1:8080 is dropped
+#    (verify-agent.sh tests this).
+flush ruleset
+define AGENT    = 10.66.0.10
+define HOST     = 10.77.0.1
+define ENDPOINT = @ENDPOINT@
+define WGPORT   = @WGPORT@
+
+table inet gw {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    iif "lo" accept
+    iifname "host0" ip saddr $HOST tcp dport 22 accept
+    iifname "wan0" udp sport 67 udp dport 68 accept
+  }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+    tcp flags syn tcp option maxseg size set rt mtu
+    ct state established,related accept
+    iifname "lan0" oifname "wg0" ip saddr $AGENT accept
+    iifname "lan0" oifname "host0" ip saddr $AGENT ip daddr $HOST tcp dport 8080 ct status dnat accept
+    iifname "host0" oifname "lan0" ip saddr $HOST ip daddr $AGENT tcp dport 22 accept
+  }
+  chain output {
+    type filter hook output priority 0; policy drop;
+    ct state established,related accept
+    oif "lo" accept
+    oifname "wg0" accept
+    oifname "wan0" ip daddr $ENDPOINT udp dport $WGPORT accept
+    oifname "wan0" udp sport 68 udp dport 67 accept
+    oifname "lan0" ip daddr $AGENT tcp dport 22 accept
+  }
+  chain prerouting {
+    type nat hook prerouting priority dstnat;
+    iifname "lan0" ip daddr 10.66.0.1 tcp dport 8080 dnat ip to $HOST:8080
+  }
+  chain postrouting {
+    type nat hook postrouting priority srcnat;
+    oifname "wg0" masquerade
+    oifname "host0" masquerade
+  }
+}

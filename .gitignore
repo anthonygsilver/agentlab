@@ -1,0 +1,41 @@
+# This repository is meant to be cloned to C:\agentlab, the folder where the
+# scripts also put keys, passwords, disk images, logs and downloads. So only the
+# files and folders named here can be added; everything else is ignored.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/models.example.json
+!/ssh-config.example
+!/app/
+!/scripts/
+
+# Written by the program inside those two folders
+/app/launch-chat.cmd
+/scripts/llama-launch.cmd
+/scripts/agent-opencode.json
+
+# Never, wherever they are
+*.key
+*.pem
+*_ed25519
+*_ed25519.pub
+*api-key
+hf-token
+mullvad*.conf
+.env
+.env.*
+*.log
+*.exe
+*.bak
+*.bak-*
+*.old
+*.tmp
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini

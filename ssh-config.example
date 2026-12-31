@@ -1,0 +1,24 @@
+# >>> agentlab
+Host gw
+    HostName 10.77.0.2
+    User ops
+    IdentityFile C:/agentlab/keys/ops_gw_ed25519
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+
+# agent VM as ops (admin), via gw
+Host agent
+    HostName 10.66.0.10
+    User ops
+    ProxyJump gw
+    IdentityFile C:/agentlab/keys/ops_agent_ed25519
+    IdentitiesOnly yes
+
+# agent VM as the user "agent", which OpenCode runs as, via gw
+Host agent-sandbox
+    HostName 10.66.0.10
+    User agent
+    ProxyJump gw
+    IdentityFile C:/agentlab/keys/agent_agent_ed25519
+    IdentitiesOnly yes
+# <<< agentlab
